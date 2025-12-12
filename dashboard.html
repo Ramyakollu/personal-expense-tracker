@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="brand">
+            <i class="fas fa-wallet"></i> <span>Tracker</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="/dashboard" class="active"><i class="fas fa-home"></i> <span class="link-text">Dashboard</span></a></li>
+            <li><a href="/expenses"><i class="fas fa-list"></i> <span class="link-text">My Expenses</span></a></li>
+            <li><a href="/budget"><i class="fas fa-sliders-h"></i> <span class="link-text">Budget Planner</span></a></li>
+            <!-- REMOVED LOGOUT FROM HERE -->
+        </ul>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        
+        <!-- HEADER -->
+        <div class="page-header">
+            <div>
+                <h1>Hi, Welcome Back! 👋</h1>
+                <div style="font-size: 14px; opacity: 0.8; margin-top: 5px;">
+                    This Week's Spending: <span style="color: #4ade80; font-weight: bold;">₹{{ current_week_spent }}</span>
+                </div>
+            </div>
+
+            <div class="header-controls">
+                
+                <!-- NOTIFICATION BELL -->
+                <div class="notification-wrapper" onclick="toggleNotifications()">
+                    <i class="fas fa-bell"></i>
+                    {% if alerts %}
+                        <span class="badge">{{ alerts|length }}</span>
+                    {% endif %}
+                    
+                    <!-- DROPDOWN -->
+                    <div id="notifDropdown" class="notif-dropdown">
+                        <h4>Notifications</h4>
+                        {% if alerts %}
+                            {% for alert in alerts %}
+                                <div class="notif-item {{ alert.type }}">
+                                    {{ alert.msg|safe }}
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="notif-item" style="text-align: center; opacity: 0.6;">No new alerts</div>
+                        {% endif %}
+                        <button onclick="requestPushPermission(event)" style="width:100%; margin-top:10px; font-size:11px; padding:5px; background:var(--card-border);">Enable Push Alerts</button>
+                    </div>
+                </div>
+
+                <!-- THEME SWITCHER -->
+                <select id="themeSelector" class="theme-select" onchange="switchTheme(this.value)">
+                    <option value="default">🟣 Default</option>
+                    <option value="midnight">🌑 Midnight</option>
+                    <option value="light">☀️ Light Mode</option>
+                </select>
+
+                <!-- NEW LOGOUT BUTTON IN HEADER -->
+                <button onclick="openLogoutModal()" class="logout-btn-header">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- TOAST CONTAINER (For Pop-ups) -->
+        <div id="toast-container" class="toast-container"></div>
+
+        <div class="dashboard-grid">
+            
+            <!-- 1. ADD EXPENSE -->
+            <div class="card">
+                <h2>➕ Quick Add</h2>
+                <form method="post">
+                    <input type="text" name="title" placeholder="Description" required>
+                    <select name="category" required>
+                        <option value="">Category</option>
+                        <option>Food</option>
+                        <option>Travel</option>
+                        <option>Shopping</option>
+                        <option>Bills</option>
+                        <option>Education</option>
+                        <option>Others</option>
+                    </select>
+                    <input type="number" name="amount" placeholder="Amount (₹)" required>
+                    <input type="date" name="date" required>
+                    <button type="submit">Add Now</button>
+                </form>
+            </div>
+
+            <!-- 2. CHART -->
+            <div class="card">
+                <div class="card-header-row">
+                    <h2>📊 Spending Analysis</h2>
+                    <select id="chartSelector" onchange="updateChart()" class="chart-dropdown" style="width: auto;">
+                        <option value="pie">Pie Chart</option>
+                        <option value="bar">Bar Chart</option>
+                        <option value="line">Line Chart</option>
+                    </select>
+                </div>
+                <div style="height: 250px;">
+                    <canvas id="expenseChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 3. MINI LIST -->
+        <div class="card" style="margin-top: 25px;">
+            <div class="card-header-row">
+                <h2>🕒 Recent Activity</h2>
+                <a href="/expenses" style="text-decoration: none; opacity: 0.8; font-size: 14px; color: inherit;">View All ></a>
+            </div>
+            <table>
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                    <th>Date</th>
+                </tr>
+                {% for exp in expenses %}
+                <tr>
+                    <td>{{ exp[1] }}</td>
+                    <td><span style="background: rgba(255,255,255,0.1); padding: 4px 8px; border-radius: 4px; font-size: 12px;">{{ exp[2] }}</span></td>
+                    <td>₹{{ exp[3] }}</td>
+                    <td>{{ exp[4] }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+    </div>
+
+    <!-- LOGOUT MODAL -->
+    <div id="logoutModal" class="modal">
+        <div class="modal-content" style="max-width: 350px; text-align: center;">
+            <h2 style="border:none; margin-bottom: 10px;">Are you sure?</h2>
+            <p style="margin-bottom: 25px; opacity: 0.8;">Do you really want to log out?</p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button onclick="document.getElementById('logoutModal').style.display='none'" style="background: var(--card-border); color: var(--text-color);">Cancel</button>
+                <a href="/logout" style="text-decoration: none;">
+                    <button style="background: #ef4444; color: white;">Log Out</button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Data -->
+    <div id="chartData" style="display: none;"
+        data-pie-labels="{{ pie_labels | tojson | forceescape }}"
+        data-pie-values="{{ pie_values | tojson | forceescape }}"
+        data-bar-labels="{{ bar_labels | tojson | forceescape }}"
+        data-bar-values="{{ bar_values | tojson | forceescape }}"
+        data-line-labels="{{ line_labels | tojson | forceescape }}"
+        data-line-values="{{ line_values | tojson | forceescape }}">
+    </div>
+
+    <div id="alertData" style="display:none;" data-alerts='{{ alerts | tojson | forceescape }}'></div>
+
+    <script>
+        // --- LOGOUT MODAL ---
+        function openLogoutModal() { document.getElementById('logoutModal').style.display = 'block'; }
+        
+        // --- NOTIFICATIONS & TOAST LOGIC ---
+        function toggleNotifications() {
+            const dd = document.getElementById('notifDropdown');
+            dd.style.display = dd.style.display === 'block' ? 'none' : 'block';
+        }
+
+        // Close dropdown/modal if clicked outside
+        window.onclick = function(event) {
+            if (!event.target.closest('.notification-wrapper')) {
+                document.getElementById('notifDropdown').style.display = 'none';
+            }
+            if (event.target == document.getElementById('logoutModal')) {
+                document.getElementById('logoutModal').style.display = 'none';
+            }
+        }
+
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 500);
+            }, 5000);
+        }
+
+        function requestPushPermission(e) {
+            e.stopPropagation();
+            if (!("Notification" in window)) {
+                alert("This browser does not support desktop notifications");
+            } else {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        new Notification("Notifications Enabled!", { body: "You will now receive budget alerts." });
+                    }
+                });
+            }
+        }
+
+        function sendPush(message) {
+            if (Notification.permission === "granted") {
+                new Notification("Budget Alert", { body: message.replace(/<[^>]*>?/gm, '') });
+            }
+        }
+
+        window.addEventListener('load', () => {
+            const rawAlerts = document.getElementById('alertData').dataset.alerts;
+            if (rawAlerts && !rawAlerts.startsWith('{'+'{')) {
+                const alerts = JSON.parse(rawAlerts);
+                alerts.forEach(alert => {
+                    showToast(alert.msg, alert.type);
+                    if (alert.type === 'critical') {
+                        sendPush(alert.msg);
+                    }
+                });
+            }
+            const savedTheme = localStorage.getItem('theme') || 'default';
+            document.body.className = "dashboard-body " + savedTheme;
+            document.getElementById('themeSelector').value = savedTheme;
+            setTimeout(() => renderChart(pieData), 100);
+        });
+
+        // --- THEME & CHARTS ---
+        function switchTheme(themeName) {
+            document.body.className = "dashboard-body " + themeName;
+            localStorage.setItem('theme', themeName);
+        }
+
+        function getSafeJSON(elementId, datasetKey) {
+            try {
+                const el = document.getElementById(elementId);
+                const raw = el.dataset[datasetKey];
+                if (!raw || raw.trim().startsWith('{' + '{')) return [];
+                return JSON.parse(raw);
+            } catch (e) { return []; }
+        }
+
+        const pieData = { labels: getSafeJSON('chartData', 'pieLabels'), values: getSafeJSON('chartData', 'pieValues'), type: 'doughnut' };
+        const barData = { labels: getSafeJSON('chartData', 'barLabels'), values: getSafeJSON('chartData', 'barValues'), type: 'bar' };
+        const lineData = { labels: getSafeJSON('chartData', 'lineLabels'), values: getSafeJSON('chartData', 'lineValues'), type: 'line' };
+
+        let currentChart = null;
+
+        function renderChart(dataObj) {
+            const ctx = document.getElementById('expenseChart').getContext('2d');
+            if (currentChart) currentChart.destroy();
+            
+            const isLight = document.body.classList.contains('light');
+            const tickColor = isLight ? '#333' : 'white';
+            const colors = ['#ff6384', '#36a2eb', '#ffcd56', '#4bc0c0', '#9966ff', '#ff9f40'];
+
+            currentChart = new Chart(ctx, {
+                type: dataObj.type,
+                data: {
+                    labels: dataObj.labels,
+                    datasets: [{
+                        label: 'Data',
+                        data: dataObj.values,
+                        backgroundColor: dataObj.type === 'doughnut' ? colors : '#36a2eb',
+                        borderColor: dataObj.type === 'line' ? '#fff' : 'rgba(0,0,0,0)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: dataObj.type === 'line'
+                    }]
+                },
+                options: { 
+                    responsive: true, maintainAspectRatio: false, 
+                    plugins: { legend: { display: dataObj.type === 'doughnut', position: 'right', labels: { color: tickColor } } },
+                    scales: {
+                        x: { display: dataObj.type !== 'doughnut', ticks: { color: tickColor }, grid: { color: 'rgba(128,128,128,0.1)' } },
+                        y: { display: dataObj.type !== 'doughnut', ticks: { color: tickColor }, beginAtZero: true, grid: { color: 'rgba(128,128,128,0.1)' } }
+                    }
+                }
+            });
+        }
+        
+        function updateChart() {
+            const val = document.getElementById('chartSelector').value;
+            if (val === 'pie') renderChart(pieData);
+            else if (val === 'bar') renderChart(barData);
+            else if (val === 'line') renderChart(lineData);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="auth-body">
+
+<div id="toast-container" class="toast-container"></div>
+
+<div class="app-wrapper">
+    <h2>Welcome Back</h2>
+    <form method="post">
+        <input type="text" name="username" placeholder="Email or Username" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+    <p style="text-align: center; margin-top: 15px;">
+        <a href="/signup" style="color: white;">Create Account</a>
+    </p>
+</div>
+
+<script>
+    // Check if URL has logged_out=true
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('logged_out') === 'true') {
+        showToast("Logged out successfully", "info");
+        // Clean URL
+        window.history.replaceState({}, document.title, "/login");
+    }
+
+    function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerText = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => toast.remove(), 500);
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>

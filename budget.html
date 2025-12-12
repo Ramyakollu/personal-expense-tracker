@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Budget Planner</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+
+    <div class="sidebar">
+        <div class="brand"><i class="fas fa-wallet"></i> <span>Tracker</span></div>
+        <ul class="nav-links">
+            <li><a href="/dashboard"><i class="fas fa-home"></i> <span class="link-text">Dashboard</span></a></li>
+            <li><a href="/expenses"><i class="fas fa-list"></i> <span class="link-text">My Expenses</span></a></li>
+            <li><a href="/budget" class="active"><i class="fas fa-sliders-h"></i> <span class="link-text">Budget Planner</span></a></li>
+            <!-- LOGOUT REMOVED FROM SIDEBAR -->
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <!-- HEADER WITH LOGOUT -->
+        <div class="page-header">
+            <div>
+                <h1>🎯 Budget Settings</h1>
+                <p style="opacity: 0.7; margin-bottom: 20px;">Set monthly limits for your spending.</p>
+            </div>
+            <div class="header-controls">
+                <select id="themeSelector" class="theme-select" onchange="switchTheme(this.value)">
+                    <option value="default">🟣 Default</option>
+                    <option value="midnight">🌑 Midnight</option>
+                    <option value="light">☀️ Light Mode</option>
+                </select>
+                <!-- NEW LOGOUT BUTTON IN HEADER -->
+                <button onclick="openLogoutModal()" class="logout-btn-header">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            
+            <!-- 1. SET BUDGET FORM -->
+            <div class="card">
+                <h2>⚙️ Set New Limit</h2>
+                <form method="post">
+                    <label style="font-size: 13px;">Budget Category</label>
+                    <select name="budget_category" required>
+                        <option value="TOTAL">Total Monthly Budget</option>
+                        <option>Food</option>
+                        <option>Travel</option>
+                        <option>Shopping</option>
+                        <option>Bills</option>
+                        <option>Education</option>
+                        <option>Others</option>
+                    </select>
+                    <label style="font-size: 13px;">Max Amount (₹)</label>
+                    <input type="number" name="budget_amount" placeholder="e.g. 5000" required>
+                    <button type="submit">Save Limit</button>
+                </form>
+            </div>
+
+            <!-- 2. STATUS BARS -->
+            <div class="card">
+                <h2>📊 Current Status</h2>
+
+                <!-- ALERTS SECTION -->
+                {% if alerts %}
+                <div style="margin-bottom: 20px;">
+                    {% for alert in alerts %}
+                        <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 10px; margin-bottom: 10px; border-radius: 4px; color: #fca5a5; font-size: 13px;">
+                            {{ alert|safe }}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if budget_status %}
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        {% for item in budget_status %}
+                        <div class="budget-item">
+                            <div class="b-info">
+                                <span>{{ item.name }}</span>
+                                <span>₹{{ item.spent }} / ₹{{ item.budget }}</span>
+                            </div>
+                            <div class="progress-bg">
+                                <div class="progress-fill" 
+                                    style="width: {{ item.percent }}%; 
+                                    background: {% if item.percent > 100 %}#ef4444{% elif item.percent > 85 %}#f59e0b{% else %}#10b981{% endif %};">
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="opacity: 0.7; font-style: italic;">No budgets set yet.</p>
+                {% endif %}
+            </div>
+
+        </div>
+    </div>
+
+    <!-- LOGOUT MODAL -->
+    <div id="logoutModal" class="modal">
+        <div class="modal-content" style="max-width: 350px; text-align: center;">
+            <h2 style="border:none; margin-bottom: 10px;">Are you sure?</h2>
+            <p style="margin-bottom: 25px; opacity: 0.8;">Do you really want to log out?</p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button onclick="document.getElementById('logoutModal').style.display='none'" style="background: var(--card-border); color: var(--text-color);">Cancel</button>
+                <a href="/logout" style="text-decoration: none;">
+                    <button style="background: #ef4444; color: white;">Log Out</button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- LOGOUT MODAL LOGIC ---
+        function openLogoutModal() { document.getElementById('logoutModal').style.display = 'block'; }
+        window.onclick = function(e) { if(e.target == document.getElementById('logoutModal')) document.getElementById('logoutModal').style.display = 'none'; }
+
+        // --- THEME LOGIC ---
+        function switchTheme(themeName) {
+            document.body.className = "dashboard-body " + themeName;
+            localStorage.setItem('theme', themeName);
+        }
+
+        window.addEventListener('load', () => {
+            const savedTheme = localStorage.getItem('theme') || 'default';
+            document.body.className = "dashboard-body " + savedTheme;
+            document.getElementById('themeSelector').value = savedTheme;
+        });
+    </script>
+</body>
+</html>

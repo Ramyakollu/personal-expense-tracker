@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Expenses</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="dashboard-body">
+
+    <div class="sidebar">
+        <div class="brand"><i class="fas fa-wallet"></i> <span>Tracker</span></div>
+        <ul class="nav-links">
+            <li><a href="/dashboard"><i class="fas fa-home"></i> <span class="link-text">Dashboard</span></a></li>
+            <li><a href="/expenses" class="active"><i class="fas fa-list"></i> <span class="link-text">My Expenses</span></a></li>
+            <li><a href="/budget"><i class="fas fa-sliders-h"></i> <span class="link-text">Budget Planner</span></a></li>
+            <!-- LOGOUT REMOVED FROM SIDEBAR -->
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <!-- HEADER WITH LOGOUT -->
+        <div class="page-header">
+            <div>
+                <h1>📜 Expense History</h1>
+                <p style="opacity: 0.7; margin-bottom: 20px;">View and manage all your transactions.</p>
+            </div>
+            <div class="header-controls">
+                <select id="themeSelector" class="theme-select" onchange="switchTheme(this.value)">
+                    <option value="default">🟣 Default</option>
+                    <option value="midnight">🌑 Midnight</option>
+                    <option value="light">☀️ Light Mode</option>
+                </select>
+                <!-- NEW LOGOUT BUTTON IN HEADER -->
+                <button onclick="openLogoutModal()" class="logout-btn-header">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- FILTER SECTION -->
+        <div class="card" style="margin-bottom: 25px; padding: 20px;">
+            <form action="/expenses" method="GET" class="filter-form">
+                <div class="filter-row">
+                    <div class="filter-group"><label>From Date</label><input type="date" name="start_date" value="{{ request.args.get('start_date', '') }}"></div>
+                    <div class="filter-group"><label>To Date</label><input type="date" name="end_date" value="{{ request.args.get('end_date', '') }}"></div>
+                    <div class="filter-group"><label>Category</label><select name="category"><option value="">All Categories</option><option>Food</option><option>Travel</option><option>Shopping</option><option>Bills</option><option>Education</option><option>Others</option></select></div>
+                    <div class="filter-group"><label>Min ₹</label><input type="number" name="min_amount" placeholder="100" value="{{ request.args.get('min_amount', '') }}"></div>
+                    <div class="filter-group"><label>Max ₹</label><input type="number" name="max_amount" placeholder="5000" value="{{ request.args.get('max_amount', '') }}"></div>
+                </div>
+                <div class="filter-actions"><button type="submit" class="filter-btn"><i class="fas fa-filter"></i> Apply Filters</button><a href="/expenses" class="reset-btn"><i class="fas fa-undo"></i> Reset</a></div>
+            </form>
+        </div>
+
+        <!-- LIST -->
+        <div class="card">
+            <table>
+                <thead>
+                    <tr><th>Title</th><th>Category</th><th>Amount</th><th>Date</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                    {% if expenses %}
+                        {% for exp in expenses %}
+                        <tr>
+                            <td>{{ exp[1] }}</td><td>{{ exp[2] }}</td><td>₹{{ exp[3] }}</td><td>{{ exp[4] }}</td>
+                            <td><a href="#" onclick="openEditModal('{{exp[0]}}', '{{exp[1]}}', '{{exp[2]}}', '{{exp[3]}}', '{{exp[4]}}')" style="color: #fbbf24; margin-right: 10px;"><i class="fas fa-edit"></i></a><a href="/delete_expense/{{ exp[0] }}" onclick="return confirm('Delete?')" style="color: #ef4444;"><i class="fas fa-trash"></i></a></td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="5" style="text-align: center; padding: 20px; opacity: 0.7;">No expenses found matching your filters.</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); backdrop-filter:blur(5px); z-index:100;">
+        <div style="background:#2c3e50; width:90%; max-width:400px; margin:10% auto; padding:30px; border-radius:12px; color: white;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:20px;"><h2>Edit Expense</h2><span onclick="document.getElementById('editModal').style.display='none'" style="cursor:pointer; font-size:24px;">&times;</span></div>
+            <form id="editForm" method="post"><input type="text" name="title" id="edit_title" required><select name="category" id="edit_category" required><option>Food</option><option>Travel</option><option>Shopping</option><option>Bills</option><option>Education</option><option>Others</option></select><input type="number" name="amount" id="edit_amount" required><input type="date" name="date" id="edit_date" required><button type="submit" style="background: #00c6ff; color: white; border: none; padding: 10px; width:100%; margin-top:10px;">Update</button></form>
+        </div>
+    </div>
+
+    <!-- LOGOUT MODAL -->
+    <div id="logoutModal" class="modal">
+        <div class="modal-content" style="max-width: 350px; text-align: center;">
+            <h2 style="border:none; margin-bottom: 10px;">Are you sure?</h2>
+            <p style="margin-bottom: 25px; opacity: 0.8;">Do you really want to log out?</p>
+            <div style="display: flex; gap: 15px; justify-content: center;">
+                <button onclick="document.getElementById('logoutModal').style.display='none'" style="background: var(--card-border); color: var(--text-color);">Cancel</button>
+                <a href="/logout" style="text-decoration: none;">
+                    <button style="background: #ef4444; color: white;">Log Out</button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openLogoutModal() { document.getElementById('logoutModal').style.display = 'block'; }
+        window.onclick = function(e) { if(e.target == document.getElementById('logoutModal')) document.getElementById('logoutModal').style.display = 'none'; }
+        
+        function switchTheme(t) { document.body.className = "dashboard-body " + t; localStorage.setItem('theme', t); }
+        window.addEventListener('load', () => {
+            const t = localStorage.getItem('theme') || 'default'; document.body.className = "dashboard-body " + t; document.getElementById('themeSelector').value = t;
+        });
+        function openEditModal(id, t, c, a, d) {
+            document.getElementById('edit_title').value = t; document.getElementById('edit_category').value = c;
+            document.getElementById('edit_amount').value = a; document.getElementById('edit_date').value = d;
+            document.getElementById('editForm').action = "/edit_expense/" + id; document.getElementById('editModal').style.display = "block";
+        }
+    </script>
+</body>
+</html>
